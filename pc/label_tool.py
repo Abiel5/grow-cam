@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dataset  # noqa: E402
+import sync  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "label_tool.html"
@@ -71,11 +72,13 @@ def _get_row(conn, photo_id):
 class LabelApp:
     """All the tool's behaviour, separate from HTTP so it can be tested directly."""
 
-    def __init__(self, root, context_runner=None):
+    def __init__(self, root, context_runner=None, remote_factory=None):
         self.root = dataset.check_root(root)
         self.undo_stack = []
         self.lock = threading.Lock()
+        self.sync_lock = threading.Lock()
         self.context_runner = context_runner or run_pi_query
+        self.remote_factory = remote_factory or sync.SshRemote
         (self.root / "cache" / "thumbs").mkdir(parents=True, exist_ok=True)
 
     def conn(self):
@@ -260,6 +263,47 @@ class LabelApp:
         part.replace(cache)
         return data
 
+    # -- sync from the camera Pi
+    def _do_sync(self, dry_run):
+        """Run the verified sync. Every failure becomes a ToolError the page can show."""
+        log = []
+        try:
+            summary = sync.sync(self.remote_factory(), self.root, dry_run=dry_run, log=log.append)
+        except sync.ConflictError as exc:
+            raise ToolError(str(exc), 409)
+        except dataset.DatasetError as exc:
+            raise ToolError(str(exc), 409)
+        except sync.SyncError as exc:
+            raise ToolError(str(exc), 502)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ToolError(f"could not reach the camera Pi: {exc}", 502)
+        return summary, log
+
+    def sync_preview(self):
+        """What a sync would do. Changes nothing."""
+        if not self.sync_lock.acquire(blocking=False):
+            raise ToolError("a sync is already running", 409)
+        try:
+            summary, _ = self._do_sync(dry_run=True)
+            return {"waiting": summary["waiting"], "would": summary["would"], "errors": summary["errors"]}
+        finally:
+            self.sync_lock.release()
+
+    def run_sync(self):
+        """Copy, verify, delete from the Pi, then ingest, back up and report gaps."""
+        if not self.sync_lock.acquire(blocking=False):
+            raise ToolError("a sync is already running", 409)
+        try:
+            summary, log = self._do_sync(dry_run=False)
+            dataset.init(self.root).close()
+            ingest = dataset.ingest(self.root)
+            backup = dataset.backup(self.root)
+            return {"summary": {k: summary[k] for k in ("waiting", "copied", "verified", "deleted", "skipped")},
+                    "errors": summary["errors"], "log": log[-200:], "ingest": ingest,
+                    "backup": str(backup), "gaps": sync.gap_report(self.root)}
+        finally:
+            self.sync_lock.release()
+
     def guide(self):
         try:
             return {"text": GUIDE.read_text(encoding="utf-8")}
@@ -368,6 +412,8 @@ def make_handler(app):
                     return self._send(200, app.context(q.get("day")))
                 if route == ["guide"]:
                     return self._send(200, app.guide())
+                if route == ["sync_preview"]:
+                    return self._send(200, app.sync_preview())
                 return self._send(404, {"error": "not found"})
             except ToolError as exc:
                 return self._send(exc.status, {"error": str(exc)})
@@ -386,6 +432,8 @@ def make_handler(app):
                     return self._send(200, app.set_usable(body.get("photo_id"), body.get("value")))
                 if route == "/api/undo":
                     return self._send(200, app.undo())
+                if route == "/api/sync":
+                    return self._send(200, app.run_sync())
                 if route == "/api/bulk":
                     return self._send(200, app.bulk(body.get("day"), body.get("value"),
                                                     body.get("expected_count")))
@@ -410,9 +458,10 @@ def main(argv=None):
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
     try:
+        sync.refuse_internal_disk(dataset.check_root(args.root))
         app = LabelApp(args.root)
-        dataset.connect(app.root).close()
-    except dataset.DatasetError as exc:
+        dataset.init(app.root).close()
+    except (dataset.DatasetError, sync.SyncError) as exc:
         print("error:", exc, file=sys.stderr)
         return 1
     server = make_server(app, args.port)

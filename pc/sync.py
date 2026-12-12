@@ -176,9 +176,10 @@ def sync(remote, root, dry_run=False, log=print):
     same name is already archived (nothing further is deleted)."""
     root = dataset.check_root(root)
     summary = {"copied": 0, "verified": 0, "deleted": 0, "skipped": 0,
-               "errors": [], "would": []}
+               "errors": [], "would": [], "waiting": 0}
     items, orphans, problems, sizes = plan(remote, root)
     summary["errors"].extend(problems)
+    summary["waiting"] = len(items)
 
     needed = sum(sizes.get(n, 0) for it in items for n in it["names"])
     free = shutil.disk_usage(root).free
@@ -289,6 +290,14 @@ def gap_report(root, expected=EXPECTED_PER_DAY):
 
 # --------------------------------------------------------------------- CLI
 
+def refuse_internal_disk(root):
+    """Everything for this project belongs on the external drive, never the system disk."""
+    system_drive = os.environ.get("SystemDrive", "C:").upper()
+    if os.name == "nt" and Path(root).drive.upper() == system_drive:
+        raise SyncError(f"{root} is on the internal disk ({system_drive}). "
+                        "Everything for this project belongs on the external drive.")
+
+
 def print_summary(summary, dry_run):
     print("\nSummary" + (" (dry run, nothing changed)" if dry_run else ""))
     if dry_run:
@@ -314,10 +323,7 @@ def main(argv=None):
 
     try:
         root = dataset.check_root(args.root)
-        system_drive = os.environ.get("SystemDrive", "C:").upper()
-        if root.drive.upper() == system_drive and os.name == "nt":
-            raise SyncError(f"{root} is on the internal disk ({system_drive}). "
-                            "Everything for this project belongs on the external drive.")
+        refuse_internal_disk(root)
         summary = sync(SshRemote(args.host), root, dry_run=args.dry_run)
     except SyncError as exc:
         print("error:", exc, file=sys.stderr)

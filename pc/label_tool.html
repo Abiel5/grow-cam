@@ -51,6 +51,8 @@
   #overlay img { display:block; margin:0 auto; max-width:none; }
   #noteBox { display:none; margin:6px 0; } #noteBox input { width:420px; max-width:90vw; }
   .hidden { display:none !important; }
+  #syncBody ul { margin:6px 0; padding-left:20px; } #syncBody .err { color:var(--bad); } #syncBody .ok { color:var(--good); }
+  #syncActions button { margin-right:8px; }
 </style>
 </head>
 <body>
@@ -68,11 +70,17 @@
       <option value="all">everything</option>
     </select></label>
   <label class="dim">day <select id="dayPick"><option value="">all days</option></select></label>
+  <button id="syncBtn" title="Get new photos from the camera">sync</button>
   <button id="gridBtn" title="G">day grid</button>
   <button id="guideBtn" title="?">guide</button>
   <button id="ctxBtn" title="I">context (I)</button>
 </header>
 <main>
+  <div id="syncPanel" class="panel hidden">
+    <h3>Sync photos from the camera</h3>
+    <div id="syncBody" class="dim"></div>
+    <div id="syncActions" style="margin-top:8px"></div>
+  </div>
   <div id="stage">
     <img id="photo" alt="">
     <div id="chips"></div>
@@ -276,6 +284,58 @@ $("noteInput").onkeydown = async e => {
 };
 // Keys are handled one at a time, in order, so a quick "S" then "2" cannot race the first request.
 let keyChain = Promise.resolve();
+
+// ---- Sync from the camera: preview first (changes nothing), then the same verified sync as sync.py
+const escHtml = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let syncBusy = false;
+function syncShow(html, actions) {
+  $("syncPanel").classList.remove("hidden");
+  $("syncBody").innerHTML = html;
+  $("syncActions").innerHTML = actions || "";
+}
+function syncClose() { if (!syncBusy) $("syncPanel").classList.add("hidden"); }
+async function syncOpen() {
+  if (syncBusy) return;
+  syncBusy = true;
+  syncShow("Checking the camera Pi...", "");
+  try {
+    const p = await api("/api/sync_preview");
+    const errs = p.errors.length ? `<ul class="err">${p.errors.map(e => `<li>${escHtml(e)}</li>`).join("")}</ul>` : "";
+    syncBusy = false;
+    if (!p.waiting && !p.would.length) {
+      syncShow(`Nothing is waiting on the camera Pi.${errs}`, '<button onclick="syncClose()">Close</button>');
+    } else {
+      syncShow(`<b>${p.waiting}</b> photo record${p.waiting === 1 ? "" : "s"} waiting on the camera Pi. Each is copied, checked by size and SHA-256 against the Pi, and deleted from the Pi only after it matches.${errs}`,
+        '<button onclick="syncRun()">Sync now</button><button onclick="syncClose()">Cancel</button>');
+    }
+  } catch (err) {
+    syncBusy = false;
+    syncShow(`<span class="err">${escHtml(err.message)}</span>`, '<button onclick="syncOpen()">Try again</button><button onclick="syncClose()">Close</button>');
+  }
+}
+async function syncRun() {
+  if (syncBusy) return;
+  syncBusy = true;
+  syncShow("Syncing. This can take a minute or two, and the page will keep working...", "");
+  try {
+    const r = await api("/api/sync", {});
+    const s = r.summary;
+    const errs = r.errors.length ? `<div class="err">${r.errors.length} problem(s), left on the Pi:<ul>${r.errors.map(e => `<li>${escHtml(e)}</li>`).join("")}</ul></div>` : "";
+    const gaps = r.gaps.length ? `<div>Gaps in the photo record:<ul>${r.gaps.map(g => `<li>${escHtml(g)}</li>`).join("")}</ul></div>` : '<div class="ok">No gaps in the photo record.</div>';
+    const probs = r.ingest.problems.length ? `<div class="err">Ingest problems:<ul>${r.ingest.problems.map(e => `<li>${escHtml(e)}</li>`).join("")}</ul></div>` : "";
+    syncBusy = false;
+    syncShow(`<div class="ok">Done. Copied ${s.copied} file(s), verified ${s.verified}, removed ${s.deleted} record(s) from the Pi, ${s.skipped} already archived.</div>
+      <div>Added ${r.ingest.added} photo(s) to the dataset (${r.ingest.updated} refreshed). Backup: ${escHtml(r.backup)}</div>${errs}${probs}${gaps}`,
+      '<button onclick="syncClose()">Close</button>');
+    await loadDays(); await loadList();
+  } catch (err) {
+    syncBusy = false;
+    syncShow(`<span class="err">${escHtml(err.message)}</span><div class="dim">Nothing was deleted from the Pi unless it showed as verified above.</div>`,
+      '<button onclick="syncOpen()">Check again</button><button onclick="syncClose()">Close</button>');
+  }
+}
+$("syncBtn").onclick = syncOpen;
+
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   if (e.key === " " || e.key.toLowerCase() === "n") e.preventDefault();

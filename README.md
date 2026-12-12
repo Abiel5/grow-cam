@@ -20,7 +20,7 @@ the shared hydroponics database.
 
 1. A systemd timer on the Pi runs `capture.py`, which writes `<photo_id>.jpg` and
    `<photo_id>.json` to `~/grow-cam-data/outbox/` and publishes a `capture_event`.
-2. `pc/sync.py` copies each pair to the PC, checks size and SHA-256 against the Pi, and only
+2. `pc/sync.py` (or the sync button in the labeling tool) copies each pair to the PC, checks size and SHA-256 against the Pi, and only
    then deletes the Pi's copy.
 3. `pc/dataset.py ingest` loads the JSON records into `dataset.db`.
 4. `pc/label_tool.py` is used to label photos by keyboard.

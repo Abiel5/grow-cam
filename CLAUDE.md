@@ -31,7 +31,8 @@ The camera never publishes to any topic outside `growcam/`.
 - `pi/systemd/` — user-level units, installed disabled
 - `pc/sync.py` — Pi to PC copy with verification, then ingest and backup
 - `pc/dataset.py` — `init`, `ingest`, `rebuild`, `backup`, `stats`, `export`
-- `pc/label_tool.py`, `pc/label_tool.html` — local labeling page, served on 127.0.0.1 only
+- `pc/label_tool.py`, `pc/label_tool.html` — local labeling page, served on 127.0.0.1 only, with a sync
+  button that previews and then runs `sync.py`'s verified sync, ingest and backup
 - `pc/tools/sharpness.py` — focus scoring
 - `docs/data-model.md` — tables, photo record, folders
 - `docs/mqtt_contract.md` — the `growcam/status` messages

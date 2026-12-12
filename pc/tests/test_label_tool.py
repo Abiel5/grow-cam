@@ -11,6 +11,8 @@ from helpers import make_record, put_in_archive
 
 import dataset
 import label_tool
+import sync
+from test_sync import FakeRemote
 
 DAY1, DAY2 = "2026-12-02", "2026-12-03"
 H = 3600
@@ -355,6 +357,127 @@ class HttpTests(ToolTestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req, timeout=10)
         self.assertEqual(ctx.exception.code, 400)
+
+
+class SyncButtonTests(ToolTestCase):
+    def setUp(self):
+        super().setUp()
+        self.pi = FakeRemote(Path(self.tmp.name) / "pi-outbox")
+        self.app = label_tool.LabelApp(self.root, remote_factory=lambda: self.pi)
+
+    def on_pi(self):
+        return sorted(self.pi.list_files())
+
+    def test_preview_reports_what_is_waiting_and_changes_nothing(self):
+        self.pi.add_pair("big_a")
+        self.pi.add_pair("big_f", status="failed")
+        out = self.app.sync_preview()
+        self.assertEqual(out["waiting"], 2)
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(len(self.on_pi()), 3)
+        self.assertEqual(list((self.root / "archive").rglob("*.jpg")), [])
+        self.assertEqual(self.app.photos()["photos"], [])
+
+    def test_preview_with_nothing_waiting(self):
+        self.assertEqual(self.app.sync_preview()["waiting"], 0)
+
+    def test_sync_moves_verifies_ingests_backs_up_and_reports(self):
+        self.pi.add_pair("big_a", photo=jpeg_bytes())
+        self.pi.add_pair("big_b", photo=jpeg_bytes(), ts=self.base + 3 * H)
+        out = self.app.run_sync()
+        self.assertEqual(out["summary"], {"waiting": 2, "copied": 4, "verified": 4, "deleted": 2, "skipped": 0})
+        self.assertEqual((out["ingest"]["added"], out["errors"]), (2, []))
+        self.assertTrue(Path(out["backup"]).is_file())
+        self.assertEqual(self.on_pi(), [])
+        self.assertEqual(sorted(p["photo_id"] for p in self.app.photos()["photos"]), ["big_a", "big_b"])
+        self.assertEqual(self.app.photos()["left"], 2)
+        self.assertEqual(len(out["gaps"]), 1)
+        self.assertIn("2 of 5 photos", out["gaps"][0])
+
+    def test_a_second_sync_is_a_no_op(self):
+        self.pi.add_pair("big_a", photo=jpeg_bytes())
+        self.app.run_sync()
+        out = self.app.run_sync()
+        self.assertEqual((out["summary"]["copied"], out["summary"]["deleted"], out["ingest"]["added"]), (0, 0, 0))
+
+    def test_a_damaged_copy_is_reported_and_the_pi_keeps_its_files(self):
+        self.pi.add_pair("big_a", photo=jpeg_bytes())
+        self.pi.corrupt.add("big_a.jpg")
+        out = self.app.run_sync()
+        self.assertEqual(len(out["errors"]), 1)
+        self.assertEqual(self.on_pi(), ["big_a.jpg", "big_a.json"])
+        self.assertEqual(self.app.photos()["photos"], [])
+
+    def test_a_conflict_stops_with_a_409_and_deletes_nothing(self):
+        self.pi.add_pair("big_a", photo=jpeg_bytes(100))
+        folder = self.root / "archive" / "big" / DAY1
+        folder.mkdir(parents=True)
+        (folder / "big_a.jpg").write_bytes(b"different")
+        with self.assertRaises(label_tool.ToolError) as ctx:
+            self.app.run_sync()
+        self.assertEqual(ctx.exception.status, 409)
+        self.assertEqual(len(self.on_pi()), 2)
+
+    def test_pi_unreachable_is_a_502_with_a_message(self):
+        def broken():
+            raise OSError("ssh not found")
+        app = label_tool.LabelApp(self.root, remote_factory=broken)
+        with self.assertRaises(label_tool.ToolError) as ctx:
+            app.sync_preview()
+        self.assertEqual(ctx.exception.status, 502)
+        self.assertIn("camera Pi", str(ctx.exception))
+
+    def test_a_ssh_failure_midway_is_a_502(self):
+        class Failing(FakeRemote):
+            def list_files(self):
+                raise sync.SyncError("ssh failed: connection refused")
+        app = label_tool.LabelApp(self.root, remote_factory=lambda: Failing(Path(self.tmp.name) / "x"))
+        with self.assertRaises(label_tool.ToolError) as ctx:
+            app.run_sync()
+        self.assertEqual(ctx.exception.status, 502)
+
+    def test_only_one_sync_runs_at_a_time(self):
+        self.app.sync_lock.acquire()
+        self.addCleanup(self.app.sync_lock.release)
+        for call in (self.app.sync_preview, self.app.run_sync):
+            with self.assertRaises(label_tool.ToolError) as ctx:
+                call()
+            self.assertEqual(ctx.exception.status, 409)
+
+    def test_missing_drive_is_refused(self):
+        gone = Path(self.tmp.name) / "no-drive" / "grow-cam"
+        with self.assertRaises(dataset.DatasetError):
+            label_tool.LabelApp(gone)
+
+    def test_over_http(self):
+        self.pi.add_pair("big_a", photo=jpeg_bytes())
+        server = label_tool.make_server(self.app, 0)
+        port = server.server_address[1]
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def call(path, body=None, host=None):
+            headers = {"Content-Type": "application/json"}
+            if host:
+                headers["Host"] = host
+            req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", headers=headers,
+                                         data=json.dumps(body).encode() if body is not None else None)
+            try:
+                with urllib.request.urlopen(req, timeout=20) as res:
+                    return res.status, json.loads(res.read())
+            except urllib.error.HTTPError as err:
+                try:
+                    return err.code, json.loads(err.read())
+                finally:
+                    err.close()
+
+        self.assertEqual(call("/api/sync_preview")[1]["waiting"], 1)
+        self.assertEqual(call("/api/sync_preview", host="evil.example.com")[0], 403)
+        self.assertEqual(call("/api/sync", host="evil.example.com", body={})[0], 403)
+        status, data = call("/api/sync", body={})
+        self.assertEqual((status, data["summary"]["deleted"]), (200, 1))
+        self.assertEqual(call("/api/sync_preview")[1]["waiting"], 0)
 
 
 if __name__ == "__main__":

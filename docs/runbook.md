@@ -28,7 +28,10 @@ ssh growcam 'python3 ~/grow-cam/pi/capture.py shot --out ~/grow-cam-test'
 `--dry-run` prints what would happen and takes no photo. Copy a test photo to the PC with `scp`, check
 its checksum against `sha256sum` on the Pi, then delete it on the Pi.
 
-**Sync photos to the PC** (the drive must be connected)
+**Sync photos to the PC** (the drive must be connected). The easiest way is the **sync** button in the labeling
+tool: it first shows how many photo records are waiting on the camera Pi and changes nothing, then **Sync now**
+runs the same verified sync as below, ingests the photos, backs up the dataset and shows the gap report. The
+command line does the same:
 
 ```bash
 py -3 pc\sync.py --dry-run     # see what would move
@@ -45,7 +48,8 @@ both files before doing anything else.
 py -3 pc\label_tool.py
 ```
 
-Opens the labeling page on this computer only. Keys are listed on the page (`H` healthy, `S` stressed,
+Opens the labeling page on this computer only. If the dataset does not exist yet it is created, so the first
+thing to do on a fresh drive folder is press **sync**. Keys are listed on the page (`H` healthy, `S` stressed,
 `U` unsure, `B` bad photo, `Z` undo). The definition of stressed is in `docs/labeling-guide.md`.
 
 **Dataset summary and backup**
