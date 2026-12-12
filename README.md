@@ -45,6 +45,8 @@ the tables, the photo record and the folder layout.
 ## Tests
 
 ```
-py -3 -m unittest discover -s pc/tests      # PC
-python3 -m unittest discover -s pi/tests    # camera Pi
+cd pc/tests && py -3 -m unittest discover -s . -t .      # PC
+cd pi/tests && python3 -m unittest discover -s . -t .    # camera Pi
 ```
+
+See `docs/runbook.md` for everyday use.

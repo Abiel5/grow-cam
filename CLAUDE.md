@@ -19,17 +19,30 @@ The camera never publishes to any topic outside `growcam/`.
 
 ## Files
 
-- `pi/capture.py` — one run per photo; `schedule` prints or installs the photo times
+- `pi/capture.py` — one run per photo; `schedule` prints or installs the photo times; `status`
+  prints the last photo, errors, outbox, disk and next photo
+- `pi/camlib.py` — config, schedule math, photo IDs, light day, records and state (no camera or
+  broker, so it is testable anywhere)
+- `pi/mqttutil.py` — broker login and the one-shot publisher; paho is imported only when used
 - `pi/status.py` — long-running heartbeat publisher
 - `pi/config.example.toml` — template for `~/grow-cam-data/config.toml`
 - `pi/systemd/` — user-level units, installed disabled
 - `pc/sync.py` — Pi to PC copy with verification, then ingest and backup
 - `pc/dataset.py` — `init`, `ingest`, `rebuild`, `backup`, `stats`, `export`
-- `pc/label_tool.py` — local labeling page, served on 127.0.0.1 only
+- `pc/label_tool.py`, `pc/label_tool.html` — local labeling page, served on 127.0.0.1 only
 - `pc/tools/sharpness.py` — focus scoring
-- `docs/data-model.md` — tables, photo record, folders, MQTT messages
+- `docs/data-model.md` — tables, photo record, folders
+- `docs/mqtt_contract.md` — the `growcam/status` messages
+- `docs/runbook.md` — everyday commands, what to do when settings change, go-live, troubleshooting
+- `docs/labeling-guide.md` — what the health labels mean (a draft with open questions)
+- `docs/camera-pi-runtimes.md` — which model runtimes install on the Pi
 
-Files are added as each part is built; this list is the target layout.
+## Tests
+
+```
+cd pc/tests && py -3 -m unittest discover -s . -t .      # PC
+cd pi/tests && python3 -m unittest discover -s . -t .    # camera Pi
+```
 
 ## Rules
 
