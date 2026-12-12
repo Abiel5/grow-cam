@@ -78,6 +78,13 @@ canopy grows toward the camera, and the sharp range is narrow.
 
 Only compare photos of the same scene taken in the same light.
 
+**White balance** is fixed in the camera config (`awb_gains` under `[camera]`, red then blue), so a photo's
+color does not shift as the canopy fills more of the frame. Exposure is left on auto. The gains were measured
+under the current light (red 1.413, blue 2.699, about 2960 K). If the light fixture or its color changes,
+measure new gains: run `rpicam-still` with `--metadata meta.json --metadata-format json` and read `ColourGains`
+from the result. To check that color stays steady over a light period, run
+`py -3 pc\tools\color_stats.py` on that day's photos and look at the spread.
+
 **The camera is moved or cleaned.** Re-check focus and log a `camera_change` event.
 
 **Update the camera's code**

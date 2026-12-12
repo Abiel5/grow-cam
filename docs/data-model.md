@@ -149,6 +149,9 @@ name only.
 }
 ```
 
+`awb` is `auto` (or another white balance mode), or `fixed:<red gain>,<blue gain>` when fixed gains are
+configured, so each photo says what was really used.
+
 A failed capture writes the JSON with `"status": "failed"`, an `error` message and no photo. A
 pair is complete only once its JSON exists, so the JSON is written last, under a temporary name,
 then renamed. Later, a `model` object is added:

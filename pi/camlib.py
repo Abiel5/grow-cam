@@ -278,6 +278,9 @@ def make_record(cfg, config_hash, photo_id, ts, tz, status, error=None, meta=Non
     """The JSON record kept next to each photo. See docs/data-model.md."""
     meta = meta or {}
     ok = status == "ok"
+    gains = cfg["camera"]["awb_gains"]
+    # What was really used: fixed gains when both are set, otherwise the white balance mode.
+    awb = f"fixed:{gains[0]},{gains[1]}" if gains and gains[0] > 0 and gains[1] > 0 else cfg["camera"]["awb_mode"]
     return {
         "v": SCHEMA_VERSION,
         "photo_id": photo_id,
@@ -291,7 +294,7 @@ def make_record(cfg, config_hash, photo_id, ts, tz, status, error=None, meta=Non
         "focus": int(cfg["camera"]["focus"]),
         "exposure_us": meta.get("exposure_us"),
         "gain": meta.get("gain"),
-        "awb": cfg["camera"]["awb_mode"],
+        "awb": awb,
         "width": width,
         "height": height,
         "brightness": None if brightness is None else round(brightness, 1),

@@ -28,7 +28,8 @@ shutter_us    = 0
 gain          = 1.0
 
 awb_mode  = "auto"       # white balance mode
-awb_gains = [0.0, 0.0]   # red, blue. When both are above 0 they replace awb_mode.
+awb_gains = [0.0, 0.0]   # red, blue. When both are above 0 they replace awb_mode. Measured for the
+                         # big tent's light: [1.413, 2.699]
 
 [storage]
 data_dir    = "~/grow-cam-data"

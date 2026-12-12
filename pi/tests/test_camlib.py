@@ -191,6 +191,13 @@ class RecordTests(unittest.TestCase):
         self.assertEqual((rec["v"], rec["file"], rec["light_day"], rec["brightness"]),
                          (1, "big_x.jpg", "2026-12-02", 112.4))
 
+    def test_awb_records_what_was_used(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            auto = camlib.make_record(make_cfg(tmp), "h", "big_x", 1.0, MST, "ok")
+            fixed = camlib.make_record(make_cfg(tmp, camera={"awb_gains": [1.413, 2.699]}), "h", "big_x", 1.0, MST, "ok")
+            one_zero = camlib.make_record(make_cfg(tmp, camera={"awb_gains": [1.4, 0.0]}), "h", "big_x", 1.0, MST, "ok")
+        self.assertEqual((auto["awb"], fixed["awb"], one_zero["awb"]), ("auto", "fixed:1.413,2.699", "auto"))
+
     def test_failed_record_has_no_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = make_cfg(tmp)
