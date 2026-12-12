@@ -7,8 +7,9 @@ controllers: every message is a JSON object with `"v": 1`, and `type` selects th
 |---|---|---|---|
 | `growcam/status` | camera Pi | grow-ui | heartbeat and capture events |
 
-The camera has no command topic. It subscribes to nothing and accepts no requests. Its broker login
-is limited to writing under `growcam/`.
+The camera has no command topic. It subscribes to nothing and accepts no requests. It connects with
+the shared broker login `mqttclient`, like every other client. A separate `growcam` login limited to
+writing under `growcam/` is prepared in the grow-ui repo (`deploy/mosquitto/`) but is not in use.
 
 ## `controller_status`
 
