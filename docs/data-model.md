@@ -159,8 +159,8 @@ then renamed. Later, a `model` object is added:
 
 ## 3. PC dataset (`D:\grow-cam\dataset.db`)
 
-The schema is also defined in [grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop) (C#), which reads
-and writes the same database. Until the Python PC tools are retired, change the two together.
+The schema is owned by [grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop); the copy below describes
+it for this repo's readers.
 
 ```sql
 CREATE TABLE IF NOT EXISTS photos (

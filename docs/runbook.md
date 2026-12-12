@@ -10,10 +10,6 @@ installed but **not enabled**, so nothing runs on its own until go-live (below).
 
 ## Everyday
 
-**The desktop app.** [grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop) does the PC work (sync,
-labeling, dataset) with the same dataset, keys and safety rules; its runbook says how to start it. The Python
-tools below still work. Run only one of the two at a time: they write the same `dataset.db`.
-
 **Look at the camera**
 
 ```bash
@@ -32,36 +28,24 @@ ssh growcam 'python3 ~/grow-cam/pi/capture.py shot --out ~/grow-cam-test'
 `--dry-run` prints what would happen and takes no photo. Copy a test photo to the PC with `scp`, check
 its checksum against `sha256sum` on the Pi, then delete it on the Pi.
 
-**Sync photos to the PC** (the drive must be connected). The easiest way is the **sync** button in the labeling
-tool: it first shows how many photo records are waiting on the camera Pi and changes nothing, then **Sync now**
-runs the same verified sync as below, ingests the photos, backs up the dataset and shows the gap report. The
-command line does the same:
+**Sync, label, summary and backup** are done on the PC with
+[grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop); its runbook says how to start the app and
+where the `growcam` command is. The drive must be connected.
+
+In the app, **Y** shows how many photo records are waiting on the camera Pi and changes nothing; **Sync now**
+copies and verifies them, deletes the Pi's copies, ingests, backs up the dataset and shows the gap report.
+The command line does the same:
 
 ```bash
-py -3 pc\sync.py --dry-run     # see what would move
-py -3 pc\sync.py               # copy, verify, delete from the Pi, ingest, back up, gap report
+growcam sync --dry-run     # see what would move
+growcam sync               # copy, verify, delete from the Pi, ingest, back up, gap report
+growcam stats
+growcam backup             # sync already does this; keeps the newest 30
 ```
 
-A photo leaves the Pi only after its size and SHA-256 match on the PC. Running it again is safe. If it
-reports a conflict (a different file already archived under the same name), nothing is deleted: look at
-both files before doing anything else.
-
-**Label photos**
-
-```bash
-py -3 pc\label_tool.py
-```
-
-Opens the labeling page on this computer only. If the dataset does not exist yet it is created, so the first
-thing to do on a fresh drive folder is press **sync**. Keys are listed on the page (`H` healthy, `S` stressed,
-`U` unsure, `B` bad photo, `Z` undo). The definition of stressed is in `docs/labeling-guide.md`.
-
-**Dataset summary and backup**
-
-```bash
-py -3 pc\dataset.py stats
-py -3 pc\dataset.py backup      # sync already does this; keeps the newest 30
-```
+A photo leaves the Pi only after its SHA-256 matches on the PC. Running it again is safe. A conflict (a
+different file already archived under the same name) stops the run before anything is copied or deleted:
+look at both files before doing anything else. The definition of stressed is in `docs/labeling-guide.md`.
 
 ## When something changes
 
@@ -80,7 +64,7 @@ canopy grows toward the camera, and the sharp range is narrow.
 
 1. Take a sweep of test photos at different `focus` values (edit the config, or use a temporary config
    file with `--config`), each into a test folder.
-2. Copy them to the PC and score them: `py -3 pc\tools\sharpness.py photo1.jpg photo2.jpg ...`
+2. Copy them to the PC and score them: `growcam sharpness photo1.jpg photo2.jpg ...`
 3. Put the best value in `~/grow-cam-data/config.toml`.
 4. Log a `camera_change` event (refocused) in the Grow tab.
 
@@ -91,7 +75,7 @@ color does not shift as the canopy fills more of the frame. Exposure is left on 
 under the current light (red 1.413, blue 2.699, about 2960 K). If the light fixture or its color changes,
 measure new gains: run `rpicam-still` with `--metadata meta.json --metadata-format json` and read `ColourGains`
 from the result. To check that color stays steady over a light period, run
-`py -3 pc\tools\color_stats.py` on that day's photos and look at the spread.
+`growcam color-stats` on that day's photos and look at the spread.
 
 **The camera is moved or cleaned.** Re-check focus and log a `camera_change` event.
 

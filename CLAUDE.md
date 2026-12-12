@@ -10,7 +10,7 @@ the operator and never trigger anything automatically.
 
 - **Camera Pi (this repo's `pi/`):** takes photos and reports its health over MQTT on
   `growcam/status`. Has no database.
-- **PC (this repo's `pc/`):** syncs, stores, labels and trains. Everything lives on an external
+- **PC (the `grow-cam-desktop` repo):** syncs, stores and labels. Everything lives on an external
   drive.
 - **Hydroponics Pi:** runs the broker, grow-ui and the shared `grow_history.db`. grow-ui shows
   the camera card and owns the grow records tables. This repo only reads that database.
@@ -19,9 +19,8 @@ The camera never publishes to any topic outside `growcam/`.
 
 ## Files
 
-The PC side is also implemented in C#, in the separate `grow-cam-desktop` repo (`C:\code\grow-cam-desktop`),
-which reads and writes the same `dataset.db`. A change to the schema, the sync rules or the labeling rules has
-to be made in both until the Python `pc/` tools are retired.
+The PC side is the separate `grow-cam-desktop` repo (`C:\code\grow-cam-desktop`): sync, dataset schema,
+labeling and focus tools. Change them there.
 
 - `pi/capture.py` — one run per photo; `schedule` prints or installs the photo times; `status`
   prints the last photo, errors, outbox, disk and next photo
@@ -33,12 +32,7 @@ to be made in both until the Python `pc/` tools are retired.
 - `pi/status.py` — long-running heartbeat publisher
 - `pi/config.example.toml` — template for `~/grow-cam-data/config.toml`
 - `pi/systemd/` — user-level units, installed disabled
-- `pc/sync.py` — Pi to PC copy with verification, then ingest and backup
-- `pc/dataset.py` — `init`, `ingest`, `rebuild`, `backup`, `stats`, `export`
-- `pc/label_tool.py`, `pc/label_tool.html` — local labeling page, served on 127.0.0.1 only, with a sync
-  button that previews and then runs `sync.py`'s verified sync, ingest and backup
-- `pc/tools/sharpness.py` — focus scoring
-- `pc/tools/make_golden.py` — writes synthetic inputs and these tools' answers, as reference data
+- `pc/` — retired Python versions of the PC tools, kept for reference; do not extend them
 - `docs/data-model.md` — tables, photo record, folders
 - `docs/mqtt_contract.md` — the `growcam/status` messages
 - `docs/runbook.md` — everyday commands, what to do when settings change, go-live, troubleshooting
@@ -48,7 +42,7 @@ to be made in both until the Python `pc/` tools are retired.
 ## Tests
 
 ```
-cd pc/tests && py -3 -m unittest discover -s . -t .      # PC
+cd pc/tests && py -3 -m unittest discover -s . -t .      # retired PC tools
 cd pi/tests && python3 -m unittest discover -s . -t .    # camera Pi
 ```
 
