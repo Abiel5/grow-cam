@@ -38,7 +38,7 @@ DEFAULTS = {
         "timeout_s": 60,
     },
     "storage": {"data_dir": "~/grow-cam-data", "min_free_gb": 2.0},
-    "light_seen": {"brightness_threshold": 40.0},
+    "light_seen": {"brightness_threshold": 20.0},
     "mqtt": {"host": "", "port": 1883, "topic": "growcam/status"},
 }
 

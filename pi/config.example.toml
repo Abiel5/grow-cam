@@ -35,7 +35,8 @@ data_dir    = "~/grow-cam-data"
 min_free_gb = 2.0        # below this a failed record is written and nothing is deleted
 
 [light_seen]
-brightness_threshold = 40.0   # mean luminance (0 to 255); at or above counts as light seen
+brightness_threshold = 20.0   # mean luminance (0 to 255); at or above counts as light seen. Measured: about 107 with
+                              # the light on and 0.4 with it off, so 20 sits well between
 
 [mqtt]
 # The login (username and password) goes in ~/grow-cam-data/mqtt.toml, never here.
