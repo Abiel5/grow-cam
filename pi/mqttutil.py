@@ -18,7 +18,7 @@ def load_login(path):
     Returns None if the file is missing or incomplete. The password is never logged.
     """
     try:
-        data = tomllib.loads(Path(path).expanduser().read_text())
+        data = tomllib.loads(Path(path).expanduser().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not data.get("username") or not data.get("password"):

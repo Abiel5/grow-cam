@@ -24,6 +24,8 @@ The camera never publishes to any topic outside `growcam/`.
 - `pi/camlib.py` — config, schedule math, photo IDs, light day, records and state (no camera or
   broker, so it is testable anywhere)
 - `pi/mqttutil.py` — broker login and the one-shot publisher; paho is imported only when used
+- `pi/set_login.py` — saves the broker login to `mqtt.toml` (mode 600), asking for the password
+  without echo
 - `pi/status.py` — long-running heartbeat publisher
 - `pi/config.example.toml` — template for `~/grow-cam-data/config.toml`
 - `pi/systemd/` — user-level units, installed disabled
