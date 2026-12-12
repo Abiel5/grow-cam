@@ -1,0 +1,36 @@
+# Local working document, never committed
+docs/implementation-plan.md
+
+# Photos and datasets
+*.jpg
+*.jpeg
+*.png
+*.db
+*.db-journal
+*.sqlite
+archive/
+outbox/
+cache/
+models/
+backups/
+
+# Real configs and credentials
+pi/config.toml
+config.toml
+mqtt.toml
+*.env
+.env
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
