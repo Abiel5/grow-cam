@@ -34,3 +34,12 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local working plan for the native labeling app
+docs/labeler-app-plan.md
+
+# .NET build output
+app/**/bin/
+app/**/obj/
+app/publish/
+.vs/
