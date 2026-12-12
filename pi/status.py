@@ -9,6 +9,7 @@ user service; it is installed disabled.
 import argparse
 import json
 import logging
+import logging.handlers
 import re
 import socket
 import sys
@@ -23,6 +24,23 @@ log = logging.getLogger("grow-cam")
 
 BEAT_SECONDS = 60
 EX_CONFIG = 78  # the unit does not restart on this, so a missing login does not loop
+
+
+def setup_logging(cfg):
+    """Log to stderr and, when the folder exists, to ~/grow-cam-data/logs/status.log.
+
+    The user journal keeps no history on this Pi, so the file is the only record of why the
+    service stopped or could not connect.
+    """
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                        format="%(asctime)s %(levelname)s %(message)s")
+    logs = camlib.data_dir(cfg) / "logs"
+    if logs.is_dir():
+        handler = logging.handlers.RotatingFileHandler(logs / "status.log", maxBytes=500_000, backupCount=3)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(handler)
+        return handler
+    return None
 
 
 # ------------------------------------------------------------ system facts
@@ -116,9 +134,8 @@ def main(argv=None):
     ap.add_argument("--once", action="store_true", help="print one message and exit")
     args = ap.parse_args(argv)
 
-    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
-                        format="%(asctime)s %(levelname)s %(message)s")
     cfg, _ = camlib.load_config(args.config)
+    setup_logging(cfg)
     tz = camlib.get_tz(cfg)
 
     if args.once:

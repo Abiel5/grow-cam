@@ -212,6 +212,21 @@ class UnitTests(unittest.TestCase):
             self.assertFalse(any(p.is_dir() for p in dest.iterdir()))
 
 
+class StatusLoggingTests(CaptureTestCase):
+    def test_status_log_file_is_written_when_the_logs_folder_exists(self):
+        import logging
+        (self.root / "data" / "logs").mkdir(parents=True)
+        handler = status.setup_logging(self.cfg)
+        self.addCleanup(logging.getLogger("grow-cam").removeHandler, handler)
+        self.addCleanup(handler.close)
+        logging.getLogger("grow-cam").info("heartbeat test line")
+        handler.flush()
+        self.assertIn("heartbeat test line", (self.root / "data" / "logs" / "status.log").read_text())
+
+    def test_no_logs_folder_means_no_file_handler(self):
+        self.assertIsNone(status.setup_logging(self.cfg))
+
+
 class StatusTests(CaptureTestCase):
     def test_status_text(self):
         self.shot(fake_camera(150))

@@ -132,8 +132,8 @@ ssh growcam 'systemctl --user disable --now grow-cam-capture.timer'
 | Sync stops with a conflict | the same photo name exists in the archive with different content | stop, compare the two files, resolve by hand |
 | Sync says the drive is missing | the external drive is not connected | connect it; nothing is created on the internal disk |
 
-Logs: `~/grow-cam-data/logs/capture.log` on the Pi (`journalctl --user -u grow-cam-status` for the
-heartbeat service) and `D:\grow-cam\logs\` on the PC.
+Logs: `~/grow-cam-data/logs/capture.log` and `~/grow-cam-data/logs/status.log` on the Pi (the user
+journal keeps no history there) and `D:\grow-cam\logs\` on the PC.
 
 ## What each piece is for
 
