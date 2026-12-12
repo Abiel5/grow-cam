@@ -10,6 +10,10 @@ installed but **not enabled**, so nothing runs on its own until go-live (below).
 
 ## Everyday
 
+**The desktop app.** [grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop) does the PC work (sync,
+labeling, dataset) with the same dataset, keys and safety rules; its runbook says how to start it. The Python
+tools below still work. Run only one of the two at a time: they write the same `dataset.db`.
+
 **Look at the camera**
 
 ```bash

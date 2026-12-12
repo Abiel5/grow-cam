@@ -49,4 +49,7 @@ cd pc/tests && py -3 -m unittest discover -s . -t .      # PC
 cd pi/tests && python3 -m unittest discover -s . -t .    # camera Pi
 ```
 
+The PC side is also available as a C# library, command line and desktop app:
+[grow-cam-desktop](https://github.com/Abiel5/grow-cam-desktop).
+
 See `docs/runbook.md` for everyday use.

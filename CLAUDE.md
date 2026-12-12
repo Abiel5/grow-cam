@@ -19,6 +19,10 @@ The camera never publishes to any topic outside `growcam/`.
 
 ## Files
 
+The PC side is also implemented in C#, in the separate `grow-cam-desktop` repo (`C:\code\grow-cam-desktop`),
+which reads and writes the same `dataset.db`. A change to the schema, the sync rules or the labeling rules has
+to be made in both until the Python `pc/` tools are retired.
+
 - `pi/capture.py` — one run per photo; `schedule` prints or installs the photo times; `status`
   prints the last photo, errors, outbox, disk and next photo
 - `pi/camlib.py` — config, schedule math, photo IDs, light day, records and state (no camera or
