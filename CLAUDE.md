@@ -34,6 +34,7 @@ The camera never publishes to any topic outside `growcam/`.
 - `pc/label_tool.py`, `pc/label_tool.html` — local labeling page, served on 127.0.0.1 only, with a sync
   button that previews and then runs `sync.py`'s verified sync, ingest and backup
 - `pc/tools/sharpness.py` — focus scoring
+- `pc/tools/make_golden.py` — writes synthetic inputs and these tools' answers, as reference data
 - `docs/data-model.md` — tables, photo record, folders
 - `docs/mqtt_contract.md` — the `growcam/status` messages
 - `docs/runbook.md` — everyday commands, what to do when settings change, go-live, troubleshooting
