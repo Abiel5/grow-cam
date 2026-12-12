@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grow cam labeling</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#14171a; --panel:#1d2227; --line:#2d353c; --text:#e6ebef; --dim:#93a0ab;
+          --good:#5fbf72; --bad:#e5645a; --warn:#e3b341; --info:#5aa9e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; padding:8px 14px;
+           background:var(--panel); border-bottom:1px solid var(--line); }
+  header .when { font-size:17px; font-weight:600; }
+  header .dim { color:var(--dim); }
+  select, button, input { background:#252c33; color:var(--text); border:1px solid var(--line);
+           border-radius:6px; padding:4px 8px; font:inherit; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--info); }
+  main { padding:10px 14px; }
+  #stage { display:flex; flex-direction:column; align-items:center; }
+  #photo { max-width:100%; max-height:62vh; border-radius:6px; cursor:zoom-in;
+           border:3px solid var(--line); background:#000; }
+  #photo.healthy { border-color:var(--good); } #photo.stressed { border-color:var(--bad); }
+  #photo.unsure { border-color:var(--warn); } #photo.bad { opacity:.35; }
+  #chips { margin:8px 0; display:flex; flex-wrap:wrap; gap:6px; min-height:28px; }
+  .chip { padding:2px 10px; border-radius:999px; background:#252c33; border:1px solid var(--line); }
+  .chip.healthy { color:var(--good); } .chip.stressed { color:var(--bad); }
+  .chip.unsure, .chip.dark { color:var(--warn); } .chip.bad { color:var(--bad); }
+  #hint { color:var(--dim); font-size:13px; margin:2px 0 8px; text-align:center; }
+  #hint b { color:var(--text); }
+  #strip { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:6px 0; }
+  #strip figure { margin:0; text-align:center; font-size:12px; color:var(--dim); }
+  #strip img { height:150px; border-radius:4px; border:1px solid var(--line); cursor:pointer; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
+  #grid figure { margin:0; position:relative; cursor:pointer; }
+  #grid img { width:100%; border-radius:4px; border:3px solid var(--line); display:block; }
+  #grid img.healthy { border-color:var(--good); } #grid img.stressed { border-color:var(--bad); }
+  #grid img.unsure { border-color:var(--warn); } #grid img.bad { opacity:.35; }
+  #grid figcaption { font-size:12px; color:var(--dim); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px;
+           padding:8px 12px; margin:8px 0; }
+  .panel h3 { margin:0 0 6px; font-size:14px; color:var(--dim); font-weight:600; }
+  pre { white-space:pre-wrap; margin:0; font:13px/1.45 ui-monospace, Consolas, monospace; }
+  table { border-collapse:collapse; font-size:13px; } td, th { padding:2px 10px; text-align:right; }
+  th { color:var(--dim); font-weight:600; } td:first-child, th:first-child { text-align:left; }
+  #toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#000c;
+           padding:8px 16px; border-radius:8px; display:none; }
+  #overlay { position:fixed; inset:0; background:#000e; display:none; overflow:auto; }
+  #overlay img { display:block; margin:0 auto; max-width:none; }
+  #noteBox { display:none; margin:6px 0; } #noteBox input { width:420px; max-width:90vw; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span class="when" id="when">&nbsp;</span>
+  <span class="dim">light day <b id="day">-</b></span>
+  <span class="dim">tent <b id="tent">-</b></span>
+  <span class="dim"><b id="left">0</b> left to label</span>
+  <span class="dim" id="pos"></span>
+  <span style="flex:1"></span>
+  <label class="dim">show
+    <select id="filter">
+      <option value="needs">needs label</option>
+      <option value="dark">likely dark</option>
+      <option value="all">everything</option>
+    </select></label>
+  <label class="dim">day <select id="dayPick"><option value="">all days</option></select></label>
+  <button id="gridBtn" title="G">day grid</button>
+  <button id="guideBtn" title="?">guide</button>
+  <button id="ctxBtn" title="I">context (I)</button>
+</header>
+<main>
+  <div id="stage">
+    <img id="photo" alt="">
+    <div id="chips"></div>
+    <div id="noteBox"><input id="noteInput" placeholder="note, Enter to save, Esc to cancel"></div>
+    <div id="hint"><b>H</b> healthy &nbsp; <b>S</b> stressed (then <b>1</b> nutrient <b>2</b> light
+      <b>3</b> heat <b>4</b> pest <b>5</b> other) &nbsp; <b>U</b> unsure &nbsp; <b>B</b> bad photo
+      &nbsp; <b>O</b> old damage &nbsp; <b>N</b> note &nbsp; <b>&larr; &rarr;</b> move
+      &nbsp; <b>Z</b> undo &nbsp; <b>D</b> apply last label to the day &nbsp; <b>I</b> context
+      &nbsp; <b>G</b> grid &nbsp; <b>?</b> guide</div>
+    <div id="strip"></div>
+  </div>
+  <div id="gridView" class="hidden"><div id="grid"></div></div>
+  <div id="guidePanel" class="panel hidden"><h3>Labeling guide</h3><pre id="guideText"></pre></div>
+  <div id="ctxPanel" class="panel hidden"><h3>Context for the light day (sensors, doses, events)</h3>
+    <div id="ctxBody" class="dim">loading</div></div>
+</main>
+<div id="overlay"><img id="fullImg" alt=""></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = { photos: [], i: 0, left: 0, view: null, pendingStress: false, lastHealth: null };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opt);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+function toast(msg, ms = 2200) {
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms);
+}
+const fmtWhen = ts => new Date(ts * 1000).toLocaleString([], { weekday: "short", month: "short",
+  day: "numeric", hour: "numeric", minute: "2-digit" });
+
+async function loadDays() {
+  const days = await api("/api/days");
+  const pick = $("dayPick"), keep = pick.value;
+  pick.innerHTML = '<option value="">all days</option>' + days.map(d =>
+    `<option value="${d.light_day}">${d.light_day} (${d.unlabeled} to label)</option>`).join("");
+  pick.value = keep;
+}
+async function loadList(keepId) {
+  const q = new URLSearchParams({ filter: $("filter").value });
+  if ($("dayPick").value) q.set("day", $("dayPick").value);
+  const data = await api("/api/photos?" + q);
+  state.photos = data.photos; state.left = data.left;
+  state.i = Math.max(0, keepId ? state.photos.findIndex(p => p.photo_id === keepId) : 0);
+  await show();
+  if (!$("gridView").classList.contains("hidden")) renderGrid();
+}
+function chips(p) {
+  const out = [];
+  if (p.health) out.push(`<span class="chip ${p.health}">${p.health}${p.stress_type ? " · " + p.stress_type : ""}</span>`);
+  if (p.old_damage) out.push('<span class="chip">old damage</span>');
+  if (p.usable === "bad") out.push('<span class="chip bad">bad photo</span>');
+  if (p.light_seen === 0) out.push('<span class="chip dark">likely dark</span>');
+  if (p.note) out.push(`<span class="chip">note: ${p.note.replace(/</g, "&lt;")}</span>`);
+  return out.join("");
+}
+async function show() {
+  state.pendingStress = false;
+  $("left").textContent = state.left;
+  const p = state.photos[state.i];
+  if (!p) {
+    $("photo").removeAttribute("src"); $("photo").className = "";
+    $("when").textContent = state.photos.length ? "" : "Nothing to show here.";
+    $("day").textContent = $("tent").textContent = "-"; $("pos").textContent = "";
+    $("chips").innerHTML = ""; $("strip").innerHTML = ""; state.view = null; return;
+  }
+  state.view = p;
+  $("photo").src = `/img/${p.photo_id}/large`;
+  $("photo").className = p.usable === "bad" ? "bad" : (p.health || "");
+  $("when").textContent = fmtWhen(p.ts);
+  $("day").textContent = p.light_day; $("tent").textContent = p.tent_id;
+  $("pos").textContent = `${state.i + 1} of ${state.photos.length}`;
+  $("chips").innerHTML = chips(p);
+  const detail = await api("/api/photo/" + p.photo_id);
+  if (state.view !== p) return;
+  $("strip").innerHTML = detail.compare.map(c => `<figure>
+      <img src="/img/${c.photo_id}/thumb" data-id="${c.photo_id}" alt="">
+      <figcaption>${c.days_back} day${c.days_back > 1 ? "s" : ""} earlier</figcaption></figure>`).join("")
+    || '<span class="dim">no earlier photos for this time slot</span>';
+  if (!$("ctxPanel").classList.contains("hidden")) loadContext();
+}
+function replaceInList(view) {
+  const k = state.photos.findIndex(p => p.photo_id === view.photo_id);
+  if (k >= 0) state.photos[k] = view;
+  if (state.view && state.view.photo_id === view.photo_id) state.view = view;
+}
+function refreshHeader() { return api("/api/days").then(days => {
+  state.left = days.reduce((n, d) => n + d.unlabeled, 0);
+  const day = $("dayPick").value;
+  if (day) state.left = (days.find(d => d.light_day === day) || { unlabeled: 0 }).unlabeled;
+  $("left").textContent = state.left; }); }
+function next() { if (state.i < state.photos.length - 1) { state.i++; return show(); } toast("last photo in this list"); }
+function prev() { if (state.i > 0) { state.i--; return show(); } }
+
+async function labelHealth(value, advance) {
+  const p = state.view; if (!p) return;
+  const view = await api("/api/label", { photo_id: p.photo_id, kind: "health", value });
+  state.lastHealth = value;
+  replaceInList(view); $("chips").innerHTML = chips(view); $("photo").className = view.health;
+  await refreshHeader();
+  if (advance) await next();
+}
+async function key(e) {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const p = state.view;
+  try {
+    if (k === "arrowright" || k === " ") { await next(); }
+    else if (k === "arrowleft") { await prev(); }
+    else if (k === "h") { await labelHealth("healthy", true); }
+    else if (k === "u") { await labelHealth("unsure", true); }
+    else if (k === "s") { state.pendingStress = true; await labelHealth("stressed", false);
+      toast("stressed. 1 nutrient  2 light  3 heat  4 pest  5 other, or → to move on", 4000); }
+    else if (/^[1-5]$/.test(k) && state.pendingStress && p) {
+      const type = ["nutrient", "light", "heat", "pest", "other"][+k - 1];
+      const view = await api("/api/label", { photo_id: p.photo_id, kind: "stress_type", value: type });
+      replaceInList(view); $("chips").innerHTML = chips(view); state.pendingStress = false; await next();
+    }
+    else if (k === "b" && p) { const view = await api("/api/usable",
+        { photo_id: p.photo_id, value: p.usable === "bad" ? null : "bad" });
+      replaceInList(view); $("chips").innerHTML = chips(view); $("photo").className = view.usable === "bad" ? "bad" : (view.health || "");
+      await refreshHeader(); if (view.usable === "bad") await next(); }
+    else if (k === "o" && p) { const view = await api("/api/label",
+        { photo_id: p.photo_id, kind: "old_damage", value: p.old_damage ? "no" : "yes" });
+      replaceInList(view); $("chips").innerHTML = chips(view); }
+    else if (k === "n" && p) { $("noteBox").style.display = "block"; $("noteInput").value = p.note || ""; $("noteInput").focus(); }
+    else if (k === "z") { const r = await api("/api/undo", {}); toast("undone"); await loadList(r.photo_ids[0]); await loadDays(); }
+    else if (k === "d") { await bulkDay(); }
+    else if (k === "i") { toggle("ctxPanel"); if (!$("ctxPanel").classList.contains("hidden")) loadContext(); }
+    else if (k === "g") { toggleGrid(); }
+    else if (k === "?" || k === "/") { toggleGuide(); }
+    else if (k === "escape") { $("overlay").style.display = "none"; }
+  } catch (err) { toast(err.message, 4000); }
+}
+async function bulkDay() {
+  const p = state.view; if (!p) return;
+  const value = state.lastHealth;
+  if (!value) { toast("choose a label first (H, S or U), then press D to apply it to the whole day", 4500); return; }
+  const { count } = await api("/api/bulk_preview?day=" + p.light_day);
+  if (!count) { toast("nothing left to label in that light day"); return; }
+  if (!confirm(`Label ${count} unlabeled photo(s) from light day ${p.light_day} as "${value}"?\nSingle labels are not changed, bad photos and likely-dark photos are skipped.`)) return;
+  const r = await api("/api/bulk", { day: p.light_day, value, expected_count: count });
+  toast(`labeled ${r.labeled} photo(s) as ${value}; Z undoes it`, 4500);
+  await loadList(p.photo_id); await loadDays();
+}
+function toggle(id) { $(id).classList.toggle("hidden"); }
+async function toggleGuide() {
+  toggle("guidePanel");
+  if (!$("guidePanel").classList.contains("hidden")) $("guideText").textContent = (await api("/api/guide")).text;
+}
+function toggleGrid() {
+  toggle("gridView"); $("stage").classList.toggle("hidden");
+  if (!$("gridView").classList.contains("hidden")) renderGrid();
+}
+function renderGrid() {
+  $("grid").innerHTML = state.photos.map((p, k) => `<figure data-i="${k}">
+    <img src="/img/${p.photo_id}/thumb" class="${p.usable === "bad" ? "bad" : (p.health || "")}" alt="">
+    <figcaption>${fmtWhen(p.ts)}${p.light_seen === 0 ? " · dark" : ""}</figcaption></figure>`).join("");
+}
+async function loadContext() {
+  const p = state.view; const body = $("ctxBody");
+  if (!p) { body.textContent = "no photo"; return; }
+  body.textContent = "reading the hydroponics Pi...";
+  try {
+    const c = await api("/api/context?day=" + p.light_day);
+    const t = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    let html = "";
+    html += `<table><tr><th>time</th><th>pH</th><th>EC</th><th>water °F</th><th>air °F</th><th>RH %</th></tr>` +
+      c.sensors.map(s => `<tr><td>${t(s.ts)}</td><td>${s.ph ?? ""}</td><td>${s.ec ?? ""}</td><td>${s.water_temp_f ?? ""}</td><td>${s.air_temp_f ?? ""}</td><td>${s.air_humidity ?? ""}</td></tr>`).join("") + "</table>";
+    html += `<h3 style="margin-top:10px">Doses</h3>` + (c.doses.length ? "<table>" + c.doses.map(d =>
+      `<tr><td>${t(d.ts)}</td><td>${d.pump_id}</td><td>${d.volume_ml} mL</td><td>${d.grow_stage || ""}</td></tr>`).join("") + "</table>" : '<span class="dim">none</span>');
+    html += `<h3 style="margin-top:10px">Events</h3>` + (c.events === null ? '<span class="dim">grow records not set up yet</span>'
+      : c.events.length ? "<table>" + c.events.map(ev => `<tr><td>${fmtWhen(ev.ts)}</td><td>${ev.type}</td><td>${(ev.note || "").replace(/</g, "&lt;")}</td></tr>`).join("") + "</table>" : '<span class="dim">none</span>');
+    body.innerHTML = html;
+  } catch (err) { body.textContent = err.message; }
+}
+
+$("photo").onclick = () => { if (state.view) { $("fullImg").src = `/img/${state.view.photo_id}/full`; $("overlay").style.display = "block"; } };
+$("overlay").onclick = () => $("overlay").style.display = "none";
+$("strip").onclick = e => { const id = e.target.dataset && e.target.dataset.id;
+  if (id) { $("fullImg").src = `/img/${id}/full`; $("overlay").style.display = "block"; } };
+$("grid").onclick = e => { const f = e.target.closest("figure"); if (f) { state.i = +f.dataset.i; toggleGrid(); show(); } };
+$("filter").onchange = () => { loadList(); }; $("dayPick").onchange = () => { loadList(); };
+$("gridBtn").onclick = toggleGrid; $("guideBtn").onclick = toggleGuide;
+$("ctxBtn").onclick = () => { toggle("ctxPanel"); if (!$("ctxPanel").classList.contains("hidden")) loadContext(); };
+$("noteInput").onkeydown = async e => {
+  if (e.key === "Escape") { $("noteBox").style.display = "none"; }
+  if (e.key === "Enter" && state.view && $("noteInput").value.trim()) {
+    try { const view = await api("/api/label", { photo_id: state.view.photo_id, kind: "note", value: $("noteInput").value.trim() });
+      replaceInList(view); $("chips").innerHTML = chips(view); $("noteBox").style.display = "none"; } catch (err) { toast(err.message); }
+  }
+};
+// Keys are handled one at a time, in order, so a quick "S" then "2" cannot race the first request.
+let keyChain = Promise.resolve();
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === " " || e.key.toLowerCase() === "n") e.preventDefault();
+  keyChain = keyChain.then(() => key(e));
+});
+loadDays().then(() => loadList()).catch(err => toast(err.message, 6000));
+</script>
+</body>
+</html>

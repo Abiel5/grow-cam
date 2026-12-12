@@ -223,6 +223,13 @@ class StatsExportTests(DatasetTestCase):
                           rows["2026-12-03"]["unlabeled"]), (1, 1, 1))
         self.assertIn("total", dataset.stats_text(self.c))
 
+    def test_stats_with_no_marks_at_all(self):
+        # Every count must be a number even when no photo has a usable mark or a label.
+        rows = dataset.stats(self.c)
+        self.assertTrue(all(isinstance(r[k], int) for r in rows
+                            for k in ("photos", "failed", "bad", "labeled", "unlabeled")))
+        self.assertIn("2026-12-02", dataset.stats_text(self.c))
+
     def test_stats_on_an_empty_dataset(self):
         empty = Path(self.tmp.name) / "e"
         empty.mkdir()

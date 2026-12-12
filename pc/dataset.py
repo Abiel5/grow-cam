@@ -284,9 +284,9 @@ def stats(conn):
         SELECT p.light_day AS day,
                SUM(p.status = 'ok')                             AS photos,
                SUM(p.status = 'failed')                         AS failed,
-               SUM(p.status = 'ok' AND p.usable = 'bad')        AS bad,
-               SUM(EXISTS (SELECT 1 FROM current_labels c
-                           WHERE c.photo_id = p.photo_id AND c.kind = 'health')) AS labeled
+               COALESCE(SUM(p.status = 'ok' AND COALESCE(p.usable, '') = 'bad'), 0) AS bad,
+               COALESCE(SUM(EXISTS (SELECT 1 FROM current_labels c
+                           WHERE c.photo_id = p.photo_id AND c.kind = 'health')), 0) AS labeled
         FROM photos p GROUP BY p.light_day ORDER BY p.light_day""").fetchall()
     queued = {}
     for r in queue(conn):
