@@ -1,0 +1,44 @@
+# Camera config. Copy to ~/grow-cam-data/config.toml on the camera Pi and edit.
+# The real file is not in git. Anything left out falls back to the default shown here.
+
+tent_id   = "big"
+camera_id = "growcam-imx519-1"
+timezone  = "America/Denver"
+
+[light]
+# The camera keeps its own copy of the light times. Update it whenever the light timer changes,
+# then run `capture.py schedule --install` again.
+on  = "18:00"
+off = "10:00"            # earlier than "on" means the lights stay on past midnight
+photos_per_period = 5
+edge_margin_min   = 30   # no photos this close to lights-on or lights-off
+
+[camera]
+focus         = 1000     # 0 to 4095, higher is closer. Raise it as the canopy grows.
+focus_device  = "/dev/v4l-subdev1"
+focus_delay_s = 1.5      # seconds after the camera starts before the lens is set
+settle_ms     = 4000     # how long rpicam-still runs before the exposure
+width         = 4656
+height        = 3496
+jpeg_quality  = 93
+timeout_s     = 60
+
+exposure_mode = "auto"   # "auto", or "fixed" to use shutter_us and gain below
+shutter_us    = 0
+gain          = 1.0
+
+awb_mode  = "auto"       # white balance mode
+awb_gains = [0.0, 0.0]   # red, blue. When both are above 0 they replace awb_mode.
+
+[storage]
+data_dir    = "~/grow-cam-data"
+min_free_gb = 2.0        # below this a failed record is written and nothing is deleted
+
+[light_seen]
+brightness_threshold = 40.0   # mean luminance (0 to 255); at or above counts as light seen
+
+[mqtt]
+# The login (username and password) goes in ~/grow-cam-data/mqtt.toml, never here.
+host  = "BROKER_HOST"
+port  = 1883
+topic = "growcam/status"

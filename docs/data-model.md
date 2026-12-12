@@ -131,7 +131,7 @@ name only.
   "photo_id": "big_20261203T020004Z_a3f9",
   "tent_id": "big",
   "camera_id": "growcam-imx519-1",
-  "ts": 1796265604.2,
+  "ts": 1796263204.2,
   "light_day": "2026-12-02",
   "file": "big_20261203T020004Z_a3f9.jpg",
   "status": "ok",

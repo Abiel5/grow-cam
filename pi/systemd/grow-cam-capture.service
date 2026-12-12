@@ -1,0 +1,6 @@
+[Unit]
+Description=Grow cam: take one photo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/grow-cam/pi/capture.py shot --config %h/grow-cam-data/config.toml
