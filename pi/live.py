@@ -41,7 +41,7 @@ CAPTURE_GRACE_S = 150  # how long after its time a scheduled photo is waited for
 
 # The full sensor area, binned, so the live view frames the same scene as the photos.
 SENSOR_MODE = "2328:1748"
-WIDTH, HEIGHT, FPS, QUALITY = 1280, 960, 8, 65
+WIDTH, HEIGHT, FPS, QUALITY = 1280, 960, 5, 60
 
 BOUNDARY = "frame"
 
