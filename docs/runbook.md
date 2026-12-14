@@ -49,7 +49,7 @@ look at both files before doing anything else. The definition of stressed is in 
 
 ## Live view
 
-On grow-ui's Devices tab, **Start live view** shows the canopy. Nothing is saved.
+In grow-ui, click the grow camera on the Room tab, then **Start live view**. Nothing is saved.
 
 | Time until the next photo | What happens |
 |---|---|
