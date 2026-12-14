@@ -1,0 +1,14 @@
+[Unit]
+Description=Grow cam: live view server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/grow-cam/pi/live.py --config %h/grow-cam-data/config.toml
+Restart=on-failure
+RestartSec=10
+# Photos come first when the CPU is busy.
+Nice=10
+
+[Install]
+WantedBy=default.target

@@ -47,6 +47,30 @@ A photo leaves the Pi only after its SHA-256 matches on the PC. Running it again
 different file already archived under the same name) stops the run before anything is copied or deleted:
 look at both files before doing anything else. The definition of stressed is in `docs/labeling-guide.md`.
 
+## Live view
+
+On grow-ui's Devices tab, **Start live view** shows the canopy. Nothing is saved.
+
+| Time until the next photo | What happens |
+|---|---|
+| More than 10 minutes | It starts |
+| 2 to 10 minutes | It asks first, and says how long it will run |
+| Under 2 minutes, or a photo is being taken | It will not start |
+
+It stops 1 minute before a photo, after 10 minutes, or when the page is closed. The lights have to be
+on to see anything.
+
+The camera Pi enforces these rules (`pi/live.py`). Only that Pi and the broker host, which runs
+grow-ui, may connect. To install or update the service:
+
+```bash
+ssh growcam 'cp ~/grow-cam/pi/systemd/grow-cam-live.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now grow-cam-live.service && systemctl --user restart grow-cam-live.service'
+```
+
+Turn it off with `ssh growcam 'systemctl --user disable --now grow-cam-live.service'`. Stop the live
+view before taking a test photo or a focus sweep by hand: only one program can use the camera.
+Its log is `~/grow-cam-data/logs/live.log`.
+
 ## When something changes
 
 **The light timer changes** (for example at a flip). The camera keeps its own copy of the light times.

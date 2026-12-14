@@ -13,7 +13,7 @@ the shared hydroponics database.
 
 | Folder | Runs on | What it does |
 |---|---|---|
-| `pi/` | camera Pi | `capture.py` takes one photo and writes its JSON record. `status.py` publishes a heartbeat over MQTT. Systemd user units and tests. |
+| `pi/` | camera Pi | `capture.py` takes one photo and writes its JSON record. `status.py` publishes a heartbeat over MQTT. `live.py` serves a live view that stays out of the photos' way. Systemd user units and tests. |
 | `pc/` | PC | Retired Python versions of the PC tools, kept for reference. See `pc/README.md`. |
 | `docs/` | | Data model, MQTT contract, runbook, labeling guide. |
 

@@ -30,6 +30,9 @@ labeling and focus tools. Change them there.
 - `pi/set_login.py` — saves the broker login to `mqtt.toml` (mode 600), asking for the password
   without echo
 - `pi/status.py` — long-running heartbeat publisher
+- `pi/live.py` — live view web server (port 8000): streams while someone watches, saves nothing,
+  refuses to start within 2 minutes of a photo and ends 1 minute before one. It never takes
+  `capture.lock`, so it cannot make a capture refuse
 - `pi/config.example.toml` — template for `~/grow-cam-data/config.toml`
 - `pi/systemd/` — user-level units, installed disabled
 - `pc/` — retired Python versions of the PC tools, kept for reference; do not extend them
