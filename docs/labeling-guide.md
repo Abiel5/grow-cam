@@ -71,6 +71,17 @@ unusable (blurred, lens covered, dark with the lights on), use B.
   used for training.
 - Note (N): free text for anything worth remembering.
 
+## Boxes
+
+A box shows WHERE the problem is. Draw one by right-dragging on the photo, or Shift-dragging.
+
+- Box every part that made you choose S: the leaf or patch with the new or spreading symptom.
+- Draw it close around the damage, with a little leaf around it. One box per spot.
+- A stress box marks the photo S by itself.
+- Old damage gets its own kind of box: hold Ctrl while dragging. It is optional.
+- If the stress is not in one spot (the whole plant droops), label S and draw no box.
+- Right-click a box to remove it.
+
 ## Use the comparison strip
 
 The strip under each photo shows the same time slot one, two, three and seven days earlier.

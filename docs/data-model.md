@@ -197,6 +197,17 @@ CREATE VIEW IF NOT EXISTS current_labels AS
     SELECT l.* FROM labels l
     WHERE l.label_id = (SELECT MAX(label_id) FROM labels
                         WHERE photo_id = l.photo_id AND kind = l.kind);
+
+CREATE TABLE IF NOT EXISTS boxes (
+    box_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    photo_id   TEXT NOT NULL REFERENCES photos(photo_id),
+    kind       TEXT NOT NULL,           -- 'stressed' or 'old_damage'
+    x          INTEGER NOT NULL,        -- pixels of the full photo, from the top left
+    y          INTEGER NOT NULL,
+    width      INTEGER NOT NULL,
+    height     INTEGER NOT NULL,
+    created_ts REAL NOT NULL
+);
 ```
 
 Relabeling adds a row, and the latest row per photo and kind is the current one. The schema
@@ -207,6 +218,7 @@ Labels:
 - Health values: `healthy`, `stressed`, `unsure`. `unsure` is left out of training.
 - Optional stress types: `nutrient`, `light`, `heat`, `pest`, `other`.
 - Optional `old_damage` mark, separate from health.
+- Optional boxes showing where stress or old damage is (schema version 2).
 - The labeling queue is photos with `status = 'ok'`, `usable` not `bad`, and no current
   `health` label.
 
