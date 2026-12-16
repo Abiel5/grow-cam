@@ -208,6 +208,28 @@ CREATE TABLE IF NOT EXISTS boxes (
     height     INTEGER NOT NULL,
     created_ts REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS plant_areas (
+    area_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    tent_id    TEXT NOT NULL,
+    name       TEXT NOT NULL,           -- 'Plant 1', 'Plant 2', ...
+    x          INTEGER NOT NULL,        -- pixels of the full photo, from the top left
+    y          INTEGER NOT NULL,
+    width      INTEGER NOT NULL,
+    height     INTEGER NOT NULL,
+    from_ts    REAL NOT NULL,           -- the set applies to photos taken from this time on
+    created_ts REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS measurements (
+    photo_id    TEXT NOT NULL REFERENCES photos(photo_id),
+    area_id     INTEGER NOT NULL REFERENCES plant_areas(area_id),
+    canopy      REAL NOT NULL,          -- share of the area's pixels that are leaf, 0 to 1
+    yellow      REAL NOT NULL,          -- share of the leaf pixels that are yellow, 0 to 1
+    method      INTEGER NOT NULL,       -- version of the color rules
+    measured_ts REAL NOT NULL,
+    PRIMARY KEY (photo_id, area_id)
+);
 ```
 
 Relabeling adds a row, and the latest row per photo and kind is the current one. The schema
@@ -219,6 +241,9 @@ Labels:
 - Optional stress types: `nutrient`, `light`, `heat`, `pest`, `other`.
 - Optional `old_damage` mark, separate from health.
 - Optional boxes showing where stress or old damage is (schema version 2).
+- Plant areas and what was measured in them on each photo: the share of the area that is leaf and
+  the share of the leaf that is yellow (schema version 3). These are made from the photos and can
+  be made again; the desktop app's `docs/data-model.md` has the color rules and the trend flags.
 - The labeling queue is photos with `status = 'ok'`, `usable` not `bad`, and no current
   `health` label.
 
