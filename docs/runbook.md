@@ -117,8 +117,8 @@ Do this only when the operator says so.
 
 1. Review `~/grow-cam-data/config.toml` together: tent, light times, focus, exposure, thresholds.
 2. `capture.py schedule --print`, confirm the five times, then `capture.py schedule --install`.
-3. Save the broker login on the camera Pi: `python3 ~/grow-cam/pi/set_login.py`. It asks for the shared
-   `mqttclient` password without showing it and writes `~/grow-cam-data/mqtt.toml` with mode 600.
+3. Save the broker login on the camera Pi: `python3 ~/grow-cam/pi/set_login.py`. It asks for the
+   `growcam` password without showing it and writes `~/grow-cam-data/mqtt.toml` with mode 600.
    `python3 ~/grow-cam/pi/status.py --once` should print a heartbeat.
 4. `systemctl --user enable --now grow-cam-capture.timer grow-cam-status.service`
 5. Check `systemctl --user list-timers` and the Camera card. After the first photo, look at the pair in

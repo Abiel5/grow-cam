@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Save the camera's broker login to ~/grow-cam-data/mqtt.toml.
 
-    python3 set_login.py [--data-dir ~/grow-cam-data] [--username mqttclient]
+    python3 set_login.py [--data-dir ~/grow-cam-data] [--username growcam]
 
 Asks for the password twice without showing it, and writes the file readable by this user
 only. The password is never printed, logged or taken from the command line.
@@ -49,7 +49,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", default="~/grow-cam-data")
-    ap.add_argument("--username", default="mqttclient")
+    ap.add_argument("--username", default="growcam")
     args = ap.parse_args(argv)
 
     path = Path(args.data_dir).expanduser() / "mqtt.toml"
